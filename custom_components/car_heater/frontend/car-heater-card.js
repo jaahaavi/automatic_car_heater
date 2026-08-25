@@ -308,10 +308,10 @@ class CarHeaterCard extends HTMLElement {
     for (const chip of e.days.querySelectorAll(".day")) {
       chip.classList.toggle("sel", days.includes(chip.dataset.key));
     }
-    if (document.activeElement !== e.readyInput && a.ready_time) {
+    if (this.shadowRoot.activeElement !== e.readyInput && a.ready_time) {
       e.readyInput.value = a.ready_time;
     }
-    if (document.activeElement !== e.scheduleToggle) {
+    if (this.shadowRoot.activeElement !== e.scheduleToggle) {
       e.scheduleToggle.checked = !!a.schedule_enabled;
     }
     e.panel.classList.toggle("open", this._expanded);
@@ -487,7 +487,7 @@ window.customCards.push({
 });
 
 console.info(
-  "%c CAR-HEATER-CARD %c 1.2.2 ",
+  "%c CAR-HEATER-CARD %c 1.2.3 ",
   "color: white; background: #ff9800; font-weight: 700;",
   "color: #ff9800; background: white; font-weight: 700;"
 );

@@ -163,20 +163,29 @@ class CarHeaterCoordinator(DataUpdateCoordinator):
     # ------------------------------------------------------------------
     # Setters used by the control entities
     # ------------------------------------------------------------------
+    async def _async_refresh_now(self) -> None:
+        """Recompute and update entities immediately (no debounce), then drive
+        the switch. Used for user-initiated control changes so the card reflects
+        them instantly instead of waiting for the ~10s request-refresh debounce.
+        """
+        data = self._evaluate(dt_util.now())
+        self.async_set_updated_data(data)
+        await self._async_apply_switch(data["desired_on"])
+
     async def async_set_schedule_enabled(self, enabled: bool) -> None:
         self.schedule_enabled = enabled
         await self._async_save()
-        await self.async_request_refresh()
+        await self._async_refresh_now()
 
     async def async_set_weekdays(self, weekdays: list[str]) -> None:
         self.weekdays = [d for d in WEEKDAYS if d in weekdays]
         await self._async_save()
-        await self.async_request_refresh()
+        await self._async_refresh_now()
 
     async def async_set_ready_time(self, value: dt_time) -> None:
         self.ready_time = value
         await self._async_save()
-        await self.async_request_refresh()
+        await self._async_refresh_now()
 
     async def async_set_manual(self, enabled: bool) -> None:
         if enabled:
@@ -184,7 +193,7 @@ class CarHeaterCoordinator(DataUpdateCoordinator):
         else:
             self.manual_until = None
         await self._async_save()
-        await self.async_request_refresh()
+        await self._async_refresh_now()
 
     # ------------------------------------------------------------------
     # Core logic
