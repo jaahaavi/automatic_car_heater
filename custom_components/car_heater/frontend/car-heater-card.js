@@ -145,7 +145,7 @@ class CarHeaterCard extends HTMLElement {
       }
       .day.sel { background: var(--primary-color); color: var(--text-primary-color, #fff); border-color: var(--primary-color); }
       .field { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; gap: 12px; }
-      .field label { color: var(--secondary-text-color); }
+      .field label, .field .field-label { color: var(--secondary-text-color); }
       .schedule-row {
         border-top: 1px solid var(--divider-color);
         padding-top: 12px;
@@ -187,11 +187,11 @@ class CarHeaterCard extends HTMLElement {
           <div class="row"><span class="k">Heating starts</span><span class="v" id="nextStart">—</span></div>
         </div>
         <div class="field schedule-row">
-          <label for="scheduleToggle">Schedule enabled</label>
-          <span class="switch">
+          <span class="field-label">Schedule enabled</span>
+          <label class="switch">
             <input type="checkbox" id="scheduleToggle" />
             <span class="slider" id="scheduleSlider"></span>
-          </span>
+          </label>
         </div>
         <div class="actions">
           <button class="btn" id="manualBtn"></button>
@@ -487,7 +487,7 @@ window.customCards.push({
 });
 
 console.info(
-  "%c CAR-HEATER-CARD %c 1.2.3 ",
+  "%c CAR-HEATER-CARD %c 1.2.4 ",
   "color: white; background: #ff9800; font-weight: 700;",
   "color: #ff9800; background: white; font-weight: 700;"
 );
