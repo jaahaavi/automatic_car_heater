@@ -60,9 +60,11 @@ regardless of the outside temperature.
 
 ### Via HACS (recommended)
 
-1. HACS → ⋮ → **Custom repositories** → add this repo's URL, category **Integration**.
-2. Install **Automatic Car Heater Timer**, then **restart Home Assistant**.
+1. Open **HACS** in Home Assistant, search for **Automatic Car Heater Timer**, and open it.
+2. Click **Download**, then **restart Home Assistant**.
 3. Continue with **Set up the integration** below.
+
+[![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=jaahaavi&repository=automatic_car_heater&category=integration)
 
 The Lovelace card is bundled with the integration and **auto-registered as a
 Lovelace resource** once you add an instance — you do not need to add a dashboard
@@ -122,8 +124,8 @@ With a single instance the card auto-detects everything. For multiple cars, set
 
 - The heater is driven with `homeassistant.turn_on` / `homeassistant.turn_off`,
   so a `switch` or an `input_boolean` both work as the output.
-- Runtime state (weekdays, ready time, schedule toggle, active boost) is persisted
-  and survives restarts.
+- Runtime state (weekdays, ready time, schedule toggle, active manual heating) is
+  persisted and survives restarts.
 - The integration re-evaluates every 30 seconds and immediately on temperature or
   switch changes.
 - Multiple cars: add the integration once per car (each gets its own entities and
@@ -131,60 +133,6 @@ With a single instance the card auto-detects everything. For multiple cars, set
 
 ---
 
-## Publishing to HACS
+## License
 
-This repo is set up as a **single HACS integration** that also ships the card, so
-users install one thing. Checklist:
-
-### Repository basics
-- Public GitHub repository.
-- A repo **description** and a few **topics** (e.g. `home-assistant`, `hacs`, `car-heater`).
-- `README.md` in the root (this file).
-- `hacs.json` in the root — already present (`name`, `content_in_root: false`,
-  minimum `homeassistant` version).
-- Not archived; issues enabled (used for `issue_tracker`).
-
-### Integration requirements
-- Code lives under `custom_components/car_heater/`.
-- `manifest.json` includes the HACS/hassfest-required keys, with **`version`**
-  (HACS needs it), `documentation`, `issue_tracker`, and `codeowners`
-  (set `codeowners` to your GitHub handle, e.g. `["@your-name"]`).
-- Keys after `domain`/`name` are alphabetical (hassfest requirement).
-
-### Before you publish — replace placeholders
-- In `manifest.json`: `documentation`, `issue_tracker` URLs and `codeowners`.
-- In `custom_components/car_heater/frontend/car-heater-card.js`: `documentationURL`.
-
-### Validation (CI)
-`.github/workflows/validate.yml` runs the two checks HACS wants green:
-- **hassfest** (`home-assistant/actions/hassfest`) — validates the manifest.
-- **HACS Action** (`hacs/action` with `category: integration`) — validates repo
-  structure.
-
-### Releases
-- Create a GitHub **release** with a version tag (e.g. `v1.0.0`) matching
-  `manifest.json`'s `version`. HACS installs the latest release by default.
-- Bump `version` in both `manifest.json` and `const.py` (`VERSION`, used for the
-  card's cache-busting URL) on each release.
-
-### Brand icon
-HACS's `brands` check is satisfied by an **in-repo brand directory** — this repo
-ships `custom_components/car_heater/brand/icon.png` (256×256, plus an optional
-`icon@2x.png` at 512×512). No `home-assistant/brands` submission is needed to pass
-HACS validation or to show the icon in the HACS store.
-
-> Home Assistant's **own** UI (the "Add integration" dialog and Settings → Devices
-> & services) reads icons only from
-> [`home-assistant/brands`](https://github.com/home-assistant/brands). To show the
-> icon there too, submit the same PNGs to `custom_integrations/car_heater/` in that
-> repo. Optional and not required for HACS.
-
-### Two ways users install
-- **Now:** HACS → Custom repositories → add your URL as category *Integration*.
-- **Later (optional):** to appear in the default HACS store without "custom
-  repositories", submit a PR to [`hacs/default`](https://github.com/hacs/default).
-  The in-repo `brand/icon.png` above already satisfies the store's brand check.
-
-> Note: HACS treats each repo as **one** category. Because the card is bundled
-> inside the integration and auto-registered, you don't need a second
-> "plugin/dashboard" repo for it.
+Released under the [MIT License](LICENSE).
