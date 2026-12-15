@@ -16,6 +16,7 @@ from homeassistant.helpers.typing import ConfigType
 from .const import (
     CARD_FILENAME,
     CARD_URL_PATH,
+    CONF_HEATER_SWITCH,
     DOMAIN,
     RESOURCE_REGISTERED,
     STATIC_PATH_REGISTERED,
@@ -166,6 +167,16 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
 async def _async_update_listener(hass: HomeAssistant, entry: ConfigEntry) -> None:
     """Reload the entry when options are updated."""
+    coordinator: CarHeaterCoordinator | None = hass.data.get(DOMAIN, {}).get(
+        entry.entry_id
+    )
+    new_switch = entry.options.get(
+        CONF_HEATER_SWITCH, entry.data.get(CONF_HEATER_SWITCH)
+    )
+    if coordinator is not None and coordinator.heater_switch != new_switch:
+        # The heater switch was replaced: turn the old one off (only if we
+        # turned it on) so it isn't left heating after we stop controlling it.
+        await coordinator.async_release_switch()
     await hass.config_entries.async_reload(entry.entry_id)
 
 

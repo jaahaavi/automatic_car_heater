@@ -125,7 +125,7 @@ class CarHeaterConfigFlow(ConfigFlow, domain=DOMAIN):
 
 
 class CarHeaterOptionsFlow(OptionsFlow):
-    """Edit the heating parameters after setup."""
+    """Edit the source entities and heating parameters after setup."""
 
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
@@ -136,6 +136,15 @@ class CarHeaterOptionsFlow(OptionsFlow):
 
         # Prefer previously-set options, fall back to the original setup data.
         defaults = {**self.config_entry.data, **self.config_entry.options}
-        return self.async_show_form(
-            step_id="init", data_schema=_params_schema(defaults)
-        )
+        schema = vol.Schema(
+            {
+                vol.Required(
+                    CONF_TEMPERATURE_SENSOR,
+                    default=defaults.get(CONF_TEMPERATURE_SENSOR),
+                ): _TEMP_SELECTOR,
+                vol.Required(
+                    CONF_HEATER_SWITCH, default=defaults.get(CONF_HEATER_SWITCH)
+                ): _SWITCH_SELECTOR,
+            }
+        ).extend(_params_schema(defaults).schema)
+        return self.async_show_form(step_id="init", data_schema=schema)

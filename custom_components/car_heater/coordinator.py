@@ -68,6 +68,12 @@ class CarHeaterCoordinator(DataUpdateCoordinator):
         self._unsub_state = None
         self._we_turned_on = False
 
+        # Source entities, resolved once: an options change reloads the entry,
+        # so these stay fixed for this coordinator's lifetime. Options (set via
+        # Configure) override the entities chosen at setup.
+        self.temperature_sensor: str = self._cfg(CONF_TEMPERATURE_SENSOR, None)
+        self.heater_switch: str = self._cfg(CONF_HEATER_SWITCH, None)
+
         # Runtime (user adjustable) state — defaults, overwritten by async_load().
         self.schedule_enabled: bool = True
         self.weekdays: list[str] = list(DEFAULT_WEEKDAYS)
@@ -121,6 +127,9 @@ class CarHeaterCoordinator(DataUpdateCoordinator):
             parsed = dt_util.parse_datetime(mu)
             if parsed:
                 self.manual_until = parsed
+        # Ownership only counts for the switch it was recorded against, so a
+        # stale flag can't make us turn off a newly chosen switch.
+        self._we_turned_on = data.get("owned_switch") == self.heater_switch
 
     async def _async_save(self) -> None:
         """Persist runtime state to disk."""
@@ -132,6 +141,7 @@ class CarHeaterCoordinator(DataUpdateCoordinator):
                 "manual_until": self.manual_until.isoformat()
                 if self.manual_until
                 else None,
+                "owned_switch": self.heater_switch if self._we_turned_on else None,
             }
         )
 
@@ -141,10 +151,7 @@ class CarHeaterCoordinator(DataUpdateCoordinator):
     @callback
     def async_setup_listeners(self) -> None:
         """Refresh promptly when the temperature or switch changes."""
-        entities = [
-            self.entry.data[CONF_TEMPERATURE_SENSOR],
-            self.entry.data[CONF_HEATER_SWITCH],
-        ]
+        entities = [self.temperature_sensor, self.heater_switch]
         self._unsub_state = async_track_state_change_event(
             self.hass, entities, self._handle_source_event
         )
@@ -152,6 +159,22 @@ class CarHeaterCoordinator(DataUpdateCoordinator):
     @callback
     def _handle_source_event(self, event: Event) -> None:
         self.hass.async_create_task(self.async_request_refresh())
+
+    async def async_release_switch(self) -> None:
+        """Turn the heater off if this coordinator turned it on.
+
+        Called before the heater switch is swapped via the options, so the old
+        switch is not left running with nothing controlling it.
+        """
+        state = self.hass.states.get(self.heater_switch)
+        if self._we_turned_on and state is not None and state.state == "on":
+            await self.hass.services.async_call(
+                "homeassistant",
+                "turn_off",
+                {"entity_id": self.heater_switch},
+                blocking=True,
+            )
+        await self._async_set_owned(False)
 
     async def async_shutdown(self) -> None:
         """Clean up on unload."""
@@ -200,7 +223,7 @@ class CarHeaterCoordinator(DataUpdateCoordinator):
     # ------------------------------------------------------------------
     def _outside_temperature(self) -> float | None:
         """Return the current outside temperature, or None if unavailable."""
-        state = self.hass.states.get(self.entry.data[CONF_TEMPERATURE_SENSOR])
+        state = self.hass.states.get(self.temperature_sensor)
         if state is None or state.state in (STATE_UNKNOWN, STATE_UNAVAILABLE, ""):
             return None
         try:
@@ -283,7 +306,7 @@ class CarHeaterCoordinator(DataUpdateCoordinator):
 
     async def _async_apply_switch(self, desired_on: bool) -> None:
         """Drive the physical switch to match the desired state."""
-        switch_entity = self.entry.data[CONF_HEATER_SWITCH]
+        switch_entity = self.heater_switch
         state = self.hass.states.get(switch_entity)
         is_on = state is not None and state.state == "on"
 
@@ -291,15 +314,27 @@ class CarHeaterCoordinator(DataUpdateCoordinator):
             await self.hass.services.async_call(
                 "homeassistant", "turn_on", {"entity_id": switch_entity}, blocking=False
             )
-            self._we_turned_on = True
+            await self._async_set_owned(True)
         elif not desired_on and is_on and self._we_turned_on:
             await self.hass.services.async_call(
                 "homeassistant", "turn_off", {"entity_id": switch_entity}, blocking=False
             )
-            self._we_turned_on = False
-        elif not desired_on:
-            # Nothing to command; drop our ownership flag.
-            self._we_turned_on = False
+            await self._async_set_owned(False)
+        elif not desired_on and state is not None and state.state == "off":
+            # Switch is confirmed off; drop our ownership flag. Don't drop it
+            # while the switch is unavailable/unknown (e.g. still coming up
+            # after a restart), or we'd never turn it off once it reappears.
+            await self._async_set_owned(False)
+
+    async def _async_set_owned(self, owned: bool) -> None:
+        """Record whether we turned the heater on, persisting any change.
+
+        Persisted so a restart or reload mid-heating still turns it off later.
+        """
+        if owned == self._we_turned_on:
+            return
+        self._we_turned_on = owned
+        await self._async_save()
 
     async def _async_update_data(self) -> dict:
         """Periodic evaluation: expire manual heating, compute state, drive switch."""

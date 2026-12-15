@@ -21,7 +21,10 @@
     "step": {
       "init": {
         "title": "Car heater parameters",
+        "description": "Change the outside temperature sensor, the heater switch, or the heating parameters. Saving reloads the integration.",
         "data": {
+          "temperature_sensor": "Outside temperature sensor",
+          "heater_switch": "Car heater switch",
           "min_temp": "Min temperature (use minimum heating time at or above this)",
           "max_temp": "Max temperature (use maximum heating time at or below this)",
           "min_time": "Min heating time (minutes)",
